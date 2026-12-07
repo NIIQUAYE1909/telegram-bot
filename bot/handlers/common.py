@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
@@ -59,11 +61,12 @@ async def cmd_whoami(message: Message) -> None:
     user = message.from_user
     if user is None:
         return
+    username = html.escape(user.username) if user.username else "none"
     await message.answer(
-        f"Your Telegram User ID: `{user.id}`\n"
-        f"Username: @{user.username or 'none'}\n"
-        f"Current Chat ID: `{message.chat.id}` ({message.chat.type})",
-        parse_mode="Markdown",
+        f"Your Telegram User ID: <code>{user.id}</code>\n"
+        f"Username: @{username}\n"
+        f"Current Chat ID: <code>{message.chat.id}</code> ({html.escape(message.chat.type)})",
+        parse_mode="HTML",
     )
 
 

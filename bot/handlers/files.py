@@ -150,7 +150,10 @@ async def cmd_files(
         return
 
     if not resolved.exists() or not resolved.is_dir():
-        await message.answer(f"❌ Folder not found: `{rel_dir}`", parse_mode="Markdown")
+        await message.answer(
+            f"❌ Folder not found: <code>{html.escape(rel_dir)}</code>",
+            parse_mode="HTML",
+        )
         return
 
     clean_rel = to_rel_posix(config.storage_root, resolved)
@@ -297,10 +300,8 @@ async def cmd_mkdir(message: Message, command: CommandObject, config: Config) ->
         return
 
     target.mkdir(parents=True, exist_ok=True)
-    await message.answer(
-        f"📁 Created folder `{to_rel_posix(config.storage_root, target)}`",
-        parse_mode="Markdown",
-    )
+    created = html.escape(to_rel_posix(config.storage_root, target))
+    await message.answer(f"📁 Created folder <code>{created}</code>", parse_mode="HTML")
 
 
 @router.message(Command("mv"))
@@ -325,7 +326,10 @@ async def cmd_mv(
         return
 
     if src == config.storage_root or not src.exists():
-        await message.answer(f"❌ Source not found: `{src_raw}`", parse_mode="Markdown")
+        await message.answer(
+            f"❌ Source not found: <code>{html.escape(src_raw)}</code>",
+            parse_mode="HTML",
+        )
         return
 
     if dst.exists() and dst.is_dir():
@@ -335,9 +339,11 @@ async def cmd_mv(
 
     shutil.move(str(src), str(dst))
     await db.sync_from_disk(config.storage_root)
+    src_rel = html.escape(to_rel_posix(config.storage_root, src))
+    dst_rel = html.escape(to_rel_posix(config.storage_root, dst))
     await message.answer(
-        f"✅ Moved `{to_rel_posix(config.storage_root, src)}` → `{to_rel_posix(config.storage_root, dst)}`",
-        parse_mode="Markdown",
+        f"✅ Moved <code>{src_rel}</code> → <code>{dst_rel}</code>",
+        parse_mode="HTML",
     )
 
 
@@ -361,7 +367,10 @@ async def cmd_rm(
         return
 
     if not target.exists():
-        await message.answer(f"❌ File not found: `{rel}`", parse_mode="Markdown")
+        await message.answer(
+            f"❌ File not found: <code>{html.escape(rel)}</code>",
+            parse_mode="HTML",
+        )
         return
     if target.is_dir():
         await message.answer("⚠️ `/rm` only deletes files. Use the filesystem for non-empty directories.")
@@ -370,7 +379,10 @@ async def cmd_rm(
     rel_posix = to_rel_posix(config.storage_root, target)
     target.unlink()
     await db.delete_file_by_path(rel_posix)
-    await message.answer(f"🗑️ Deleted `{rel_posix}`", parse_mode="Markdown")
+    await message.answer(
+        f"🗑️ Deleted <code>{html.escape(rel_posix)}</code>",
+        parse_mode="HTML",
+    )
 
 
 @router.message(F.document | F.video | F.audio | F.photo)
@@ -425,7 +437,10 @@ async def handle_uploaded_media(
     safe_name = sanitize_filename(raw_name)
     dest_path = unique_destination(dest_dir, safe_name)
 
-    status = await message.answer(f"⬇️ Saving `{dest_path.name}`...", parse_mode="Markdown")
+    status = await message.answer(
+        f"⬇️ Saving <code>{html.escape(dest_path.name)}</code>...",
+        parse_mode="HTML",
+    )
     tg_file = await message.bot.get_file(tg_file_id)
     assert tg_file.file_path is not None
     await message.bot.download_file(tg_file.file_path, destination=dest_path)
@@ -440,11 +455,12 @@ async def handle_uploaded_media(
         telegram_file_id=tg_file_id,
     )
 
+    tag_text = html.escape(rec.tags) if rec.tags else "none (use /tag to add)"
     await status.edit_text(
-        f"✅ Saved & indexed!\n"
-        f"• ID: `#{rec.id}`\n"
-        f"• Path: `{rec.rel_path}`\n"
-        f"• Size: *{format_bytes(rec.size_bytes)}*\n"
-        f"• Tags: _{rec.tags or 'none (use /tag to add)'}_",
-        parse_mode="Markdown",
+        f"✅ <b>Saved &amp; indexed!</b>\n"
+        f"• ID: <code>#{rec.id}</code>\n"
+        f"• Path: <code>{html.escape(rec.rel_path)}</code>\n"
+        f"• Size: <b>{format_bytes(rec.size_bytes)}</b>\n"
+        f"• Tags: <i>{tag_text}</i>",
+        parse_mode="HTML",
     )

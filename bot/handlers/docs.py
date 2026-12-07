@@ -128,7 +128,10 @@ async def cmd_search(message: Message, command: CommandObject, db: Database) -> 
 
     records = await db.search_files(query, limit=15)
     if not records:
-        await message.answer(f"🔍 No files matched `{query}`.", parse_mode="Markdown")
+        await message.answer(
+            f"🔍 No files matched <code>{html.escape(query)}</code>.",
+            parse_mode="HTML",
+        )
         return
 
     lines = [f"🔍 <b>Matches for:</b> <code>{html.escape(query)}</code>"]
