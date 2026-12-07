@@ -37,9 +37,11 @@ A clean, modular Python (`aiogram` v3 + `aiohttp` + SQLite FTS5) Telegram bot fo
    ```powershell
    python main.py
    ```
-5. **Lock it to your account:**
+5. **Lock it to your account (or share with friends/groups):**
    - Send `/whoami` to your bot in Telegram.
-   - Copy your numeric User ID into `ALLOWED_USER_IDS=123456789` in `.env` and restart `python main.py`.
+   - Copy your numeric User ID into `ALLOWED_USER_IDS=123456789` in `.env` (or comma-separated IDs for friends, or `*` to allow everyone).
+   - To let everyone in a Telegram group use the bot, run `/whoami` inside that group, copy the negative **Current Chat ID** into `ALLOWED_CHAT_IDS=-1001234567890`, and restart `python main.py`.
+   - *(Tip: In `@BotFather` → `/setprivacy` → Disable, or make the bot a group Admin if you want it to auto-save files sent without replying to the bot.)*
 
 ---
 

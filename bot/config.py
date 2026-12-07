@@ -12,11 +12,11 @@ LOCAL_BOT_UPLOAD_LIMIT_BYTES = 2000 * 1024 * 1024  # 2,000 MB
 PUBLIC_BOT_DOWNLOAD_LIMIT_BYTES = 20 * 1024 * 1024  # 20 MB
 
 
-def _parse_user_ids(raw: str) -> frozenset[int]:
+def _parse_int_ids(raw: str) -> frozenset[int]:
     ids: set[int] = set()
     for part in raw.split(","):
         cleaned = part.strip()
-        if cleaned:
+        if cleaned and cleaned != "*":
             ids.add(int(cleaned))
     return frozenset(ids)
 
@@ -27,6 +27,8 @@ class Config:
 
     bot_token: str
     allowed_user_ids: frozenset[int]
+    allowed_chat_ids: frozenset[int]
+    allow_public: bool
     storage_root: Path
     db_path: Path
     local_bot_api_url: str | None
@@ -58,7 +60,10 @@ class Config:
         if not token:
             raise ValueError("BOT_TOKEN environment variable is required.")
 
-        allowed_ids = _parse_user_ids(os.getenv("ALLOWED_USER_IDS", ""))
+        raw_users = os.getenv("ALLOWED_USER_IDS", "").strip()
+        allow_public = raw_users == "*"
+        allowed_ids = _parse_int_ids(raw_users)
+        allowed_chats = _parse_int_ids(os.getenv("ALLOWED_CHAT_IDS", ""))
         storage_root = Path(os.getenv("STORAGE_ROOT", "./storage")).resolve()
         db_path = Path(os.getenv("DB_PATH", "./data/bot.db")).resolve()
         local_api = os.getenv("LOCAL_BOT_API_URL", "").strip() or None
@@ -67,6 +72,8 @@ class Config:
         return cls(
             bot_token=token,
             allowed_user_ids=allowed_ids,
+            allowed_chat_ids=allowed_chats,
+            allow_public=allow_public,
             storage_root=storage_root,
             db_path=db_path,
             local_bot_api_url=local_api,

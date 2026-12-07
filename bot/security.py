@@ -102,10 +102,25 @@ def format_bytes(num_bytes: int) -> str:
 
 
 class OwnerOnlyMiddleware(BaseMiddleware):
-    """Restricts bot access exclusively to configured ALLOWED_USER_IDS."""
+    """Restricts bot access to allowed user IDs, allowed group chat IDs, or public mode."""
 
-    def __init__(self, allowed_user_ids: frozenset[int]) -> None:
+    def __init__(
+        self,
+        allowed_user_ids: frozenset[int],
+        allowed_chat_ids: frozenset[int] = frozenset(),
+        allow_public: bool = False,
+    ) -> None:
         self.allowed_user_ids = allowed_user_ids
+        self.allowed_chat_ids = allowed_chat_ids
+        self.allow_public = allow_public
+
+    @staticmethod
+    def _extract_chat_id(event: TelegramObject) -> int | None:
+        if isinstance(event, Message):
+            return event.chat.id
+        if isinstance(event, CallbackQuery) and event.message is not None:
+            return event.message.chat.id
+        return None
 
     async def __call__(
         self,
@@ -117,7 +132,12 @@ class OwnerOnlyMiddleware(BaseMiddleware):
         if user is None:
             return None
 
-        if not self.allowed_user_ids:
+        if self.allow_public:
+            return await handler(event, data)
+
+        chat_id = self._extract_chat_id(event)
+
+        if not self.allowed_user_ids and not self.allowed_chat_ids:
             if isinstance(event, Message) and (event.text or "").startswith("/whoami"):
                 return await handler(event, data)
             if isinstance(event, Message):
@@ -130,10 +150,17 @@ class OwnerOnlyMiddleware(BaseMiddleware):
                 await event.answer("Bot is locked until ALLOWED_USER_IDS is set.", show_alert=True)
             return None
 
-        if user.id not in self.allowed_user_ids:
-            logger.warning("Blocked unauthorized access from user_id=%s", user.id)
+        user_allowed = user.id in self.allowed_user_ids
+        chat_allowed = chat_id is not None and chat_id in self.allowed_chat_ids
+        if not user_allowed and not chat_allowed:
+            logger.warning(
+                "Blocked unauthorized access from user_id=%s chat_id=%s", user.id, chat_id
+            )
             if isinstance(event, CallbackQuery):
                 await event.answer("Unauthorized.", show_alert=True)
             return None
 
         return await handler(event, data)
+
+
+AccessControlMiddleware = OwnerOnlyMiddleware

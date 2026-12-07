@@ -46,7 +46,11 @@ async def main() -> None:
     bot = Bot(token=config.bot_token, session=session)
     dp = Dispatcher()
 
-    owner_mw = OwnerOnlyMiddleware(config.allowed_user_ids)
+    owner_mw = OwnerOnlyMiddleware(
+        allowed_user_ids=config.allowed_user_ids,
+        allowed_chat_ids=config.allowed_chat_ids,
+        allow_public=config.allow_public,
+    )
     dp.message.outer_middleware(owner_mw)
     dp.callback_query.outer_middleware(owner_mw)
 

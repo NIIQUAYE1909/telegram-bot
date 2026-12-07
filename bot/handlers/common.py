@@ -55,13 +55,14 @@ async def cmd_help(message: Message, config: Config) -> None:
 
 @router.message(Command("whoami"))
 async def cmd_whoami(message: Message) -> None:
-    """Print the caller's numeric Telegram user ID for ALLOWED_USER_IDS setup."""
+    """Print the caller's numeric Telegram user ID and current chat ID."""
     user = message.from_user
     if user is None:
         return
     await message.answer(
         f"Your Telegram User ID: `{user.id}`\n"
-        f"Username: @{user.username or 'none'}",
+        f"Username: @{user.username or 'none'}\n"
+        f"Current Chat ID: `{message.chat.id}` ({message.chat.type})",
         parse_mode="Markdown",
     )
 
