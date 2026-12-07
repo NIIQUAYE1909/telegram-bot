@@ -68,3 +68,28 @@ Telegram's public Bot API caps bot **uploads at 50 MB** and **chat downloads at 
 To send movies or large archives up to **2,000 MB (2 GB)** directly through Telegram:
 1. Run Telegram's open-source [Local Bot API Server](https://github.com/tdlib/telegram-bot-api).
 2. Set `LOCAL_BOT_API_URL=http://localhost:8081` in `.env` and restart the bot.
+
+---
+
+## 24/7 Free Hosting on an Ubuntu VPS (Oracle Cloud Always Free / GCP `e2-micro`)
+
+Free PaaS containers (Render/Koyeb free web tiers) sleep when idle and wipe local files on restart. An **Always Free Linux VM** (such as Oracle Cloud Always Free Ubuntu or Google Cloud `e2-micro` with Standard Persistent Disk) keeps your SQLite index and downloaded files intact 24/7:
+
+```bash
+# 1. On your Ubuntu VM:
+sudo apt update && sudo apt install -y git python3-venv
+git clone https://github.com/NIIQUAYE1909/telegram-bot.git
+cd telegram-bot
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+# 2. Configure secrets (.env)
+cp .env.example .env
+nano .env   # Set BOT_TOKEN and ALLOWED_USER_IDS
+
+# 3. Install & start systemd service (auto-restarts on crash/reboot)
+sudo cp deploy/tg-bot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tg-bot
+sudo systemctl status tg-bot
+```
